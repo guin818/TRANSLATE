@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>사진 번역기</title>
+<link rel="icon" href="favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -51,19 +52,12 @@ summary{cursor:pointer;color:var(--sub);font-size:14px;min-height:32px}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes r{to{transform:rotate(1turn)}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
-.sheet.open{display:flex}
-.panel{background:var(--card);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:20px 16px 28px}
-.panel h3{margin:0 0 12px}
-.panel input{width:100%;margin:6px 0 12px}
-.panel p{font-size:14px;color:var(--sub);margin:0 0 12px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>사진 번역기</h1>
-    <button class="icon-btn" id="setBtn" aria-label="설정">⚙</button>
   </header>
 
   <div class="row">
@@ -95,18 +89,6 @@ summary{cursor:pointer;color:var(--sub);font-size:14px;min-height:32px}
 
   <div id="out"></div>
 
-</div>
-
-<div class="sheet" id="sheet">
-  <div class="panel">
-    <h3>접속 코드</h3>
-    <p>Cloudflare에 정해둔 접속 코드를 넣어주세요. 이 기기에만 저장돼요.</p>
-    <input type="password" id="keyIn" placeholder="접속 코드" autocomplete="off">
-    <div class="actions">
-      <button class="btn" id="cancel">닫기</button>
-      <button class="btn main" id="save">저장</button>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -168,10 +150,9 @@ async function translate(){
     const r = await fetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: imgData, lang, code: store.get("pt_code", "") })
+      body: JSON.stringify({ image: imgData, lang })
     });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401) { setStatus("접속 코드가 필요해요. ⚙ 를 눌러 넣어주세요.", true); openSheet(); return; }
     if (!r.ok) { setStatus(j.error || ("번역하지 못했어요 (오류 " + r.status + ")"), true); return; }
     show(j, lang);
     setStatus("");
@@ -201,8 +182,6 @@ async function copy(text, btn, label){
   setTimeout(() => { btn.textContent = label; }, 1500);
 }
 
-function openSheet(){ $("keyIn").value = store.get("pt_code", ""); $("sheet").classList.add("open"); }
-
 $("drop").onclick = () => $("file").click();
 $("drop").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
 $("pick").onclick = () => $("file").click();
@@ -216,10 +195,6 @@ document.addEventListener("paste", e => { const f = [...(e.clipboardData?.files 
 $("go").onclick = translate;
 $("lang").onchange = () => store.set("pt_lang", $("lang").value);
 
-$("setBtn").onclick = openSheet;
-$("cancel").onclick = () => $("sheet").classList.remove("open");
-$("sheet").onclick = e => { if (e.target === $("sheet")) $("sheet").classList.remove("open"); };
-$("save").onclick = () => { store.set("pt_code", $("keyIn").value.trim()); $("sheet").classList.remove("open"); setStatus("접속 코드를 저장했어요"); };
 }
 </script>
 </body>
